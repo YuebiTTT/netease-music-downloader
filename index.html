@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>网易云音乐下载器</title>
+  <style>
+    :root {
+      --primary-color: #007bff;
+      --primary-light: #4da3ff;
+      --secondary-color: #6c757d;
+      --text-color: #333333;
+      --text-light: #666666;
+      --bg-color: #ffffff;
+      --card-bg: #ffffff;
+      --border-color: #e0e0e0;
+      --success-color: #28a745;
+      --error-color: #dc3545;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.08);
+      --transition: all 0.3s ease;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+    
+    input, textarea, [contenteditable] {
+      user-select: auto;
+    }
+    
+    body {
+      font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: var(--bg-color);
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+    }
+    
+    .content {
+      padding: 24px;
+      max-height: 500px;
+      overflow: hidden;
+      overflow-y: hidden;
+      overflow-x: hidden;
+    }
+    
+    .header {
+      background: white;
+      color: var(--text-color);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+    
+    .header-content {
+      text-align: center;
+      flex: 1;
+      margin-top: 10px;
+    }
+    
+    .header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--primary-color);
+    }
+    
+    .header p {
+      font-size: 14px;
+      color: var(--text-light);
+    }
+    
+    .window-controls {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .window-control-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: var(--text-color);
+      background-color: #f9f9f9;
+      transition: background-color 0.3s ease;
+    }
+    
+    .window-control-btn:hover {
+      background-color: #e9ecef;
+    }
+    
+    .close-btn:hover {
+      background-color: #dc3545;
+      color: white;
+    }
+    
+    .content {
+      padding: 24px;
+      max-height: 500px;
+      overflow: hidden;
+      overflow-y: hidden;
+      overflow-x: hidden;
+    }
+    
+    .search-section {
+      margin-bottom: 24px;
+    }
+    
+    .search-container {
+      display: flex;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+    
+    .search-container input {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      transition: var(--transition);
+      outline: none;
+      background-color: #f9f9f9;
+    }
+    
+    .search-container input:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.1);
+      background-color: white;
+    }
+    
+    .search-container button {
+      padding: 0 20px;
+      font-size: 14px;
+      font-weight: 500;
+      background-color: transparent;
+      color: var(--primary-color);
+      border: 1px solid var(--primary-color);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+    
+    .search-container button:hover {
+      background-color: var(--primary-color);
+      color: white;
+    }
+    
+    .status-message {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      text-align: center;
+      font-size: 14px;
+      animation: fadeIn 0.3s ease;
+      border: 1px solid var(--border-color);
+    }
+    
+    .loading {
+      background-color: #f8f9fa;
+      border-left: 4px solid var(--secondary-color);
+      color: var(--secondary-color);
+    }
+    
+    .error {
+      background-color: #f8f9fa;
+      border-left: 4px solid var(--error-color);
+      color: var(--error-color);
+    }
+    
+    .success {
+      background-color: #f8f9fa;
+      border-left: 4px solid var(--success-color);
+      color: var(--success-color);
+    }
+    
+    #results-list {
+      list-style: none;
+      max-height: 350px;
+      overflow-y: auto;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+    
+    #results-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    
+    #results-list::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+    
+    #results-list::-webkit-scrollbar-thumb {
+      background: #c1c1c1;
+      border-radius: 4px;
+    }
+    
+    #results-list::-webkit-scrollbar-thumb:hover {
+      background: #a1a1a1;
+    }
+    
+    .song-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      border-bottom: 1px solid var(--border-color);
+      transition: var(--transition);
+    }
+    
+    .song-item:last-child {
+      border-bottom: none;
+    }
+    
+    .song-item:hover {
+      background-color: #f9f9f9;
+    }
+    
+    .song-info {
+      flex: 1;
+      min-width: 0;
+    }
+    
+    .song-name {
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--text-color);
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .song-artist {
+      color: var(--text-light);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .download-btn {
+      padding: 6px 16px;
+      background-color: transparent;
+      color: var(--success-color);
+      border: 1px solid var(--success-color);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      transition: var(--transition);
+      margin-left: 12px;
+    }
+    
+    .download-btn:hover {
+      background-color: var(--success-color);
+      color: white;
+    }
+    
+    .batch-download-section {
+      text-align: center;
+      padding: 16px;
+      background-color: #f9f9f9;
+      border-bottom: 1px solid var(--border-color);
+    }
+    
+    #batch-download-btn {
+      padding: 10px 24px;
+      background-color: transparent;
+      color: var(--primary-color);
+      border: 1px solid var(--primary-color);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: var(--transition);
+    }
+    
+    #batch-download-btn:hover {
+      background-color: var(--primary-color);
+      color: white;
+    }
+    
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.05);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+    
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    
+    @keyframes slideOut {
+      from {
+        opacity: 1;
+        transform: translateX(0);
+      }
+      to {
+        opacity: 0;
+        transform: translateX(20px);
+      }
+    }
+    
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+    
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background-color: #e9ecef;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    
+    #progress-fill {
+      height: 100%;
+      background-color: var(--success-color);
+      transition: width 0.3s ease;
+      border-radius: 4px;
+    }
+    
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      
+      .header {
+        padding: 20px;
+      }
+      
+      .header h1 {
+        font-size: 20px;
+      }
+      
+      .content {
+        padding: 20px;
+      }
+      
+      .search-container {
+        flex-direction: column;
+      }
+      
+      .search-container button {
+        padding: 12px;
+      }
+      
+      .song-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      
+      .download-btn {
+        align-self: flex-end;
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+    <div class="header" id="drag-area">
+      <div style="width: 88px;"></div>
+      <div class="header-content">
+        <h1>网易云音乐下载器</h1>
+        <p>轻松搜索和下载你喜欢的音乐</p>
+      </div>
+      <div class="window-controls">
+        <button class="window-control-btn" id="about-btn">关于</button>
+        <button class="window-control-btn" id="minimize-btn">−</button>
+        <button class="window-control-btn" id="close-btn">×</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="search-section">
+        <div class="search-container">
+          <input type="text" id="search-input" placeholder="请输入歌曲名称或歌手">
+          <button id="search-btn">搜索</button>
+        </div>
+        <div class="search-container">
+          <input type="text" id="playlist-input" placeholder="请输入歌单ID">
+          <button id="import-btn">导入歌单</button>
+        </div>
+      </div>
+      <div id="loading" class="status-message loading" style="display: none;">搜索中...</div>
+      <div id="error" class="status-message error" style="display: none;"></div>
+      <div id="success" class="status-message success" style="display: none;"></div>
+      <div id="progress-container" class="status-message loading" style="display: none;">
+        <div id="progress-info"></div>
+        <div class="progress-bar">
+          <div id="progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+      <ul id="results-list"></ul>
+    </div>
+
+  <div id="about-page" class="content" style="display: none; animation: fadeIn 0.3s ease;">
+    <div style="text-align: center; padding: 40px 20px; height: 100%; display: flex; flex-direction: column; justify-content: center;">
+      <div style="background: white; border-radius: 12px; padding: 32px; box-shadow: var(--shadow-hover); max-width: 450px; margin: 0 auto; transition: transform 0.3s ease, box-shadow 0.3s ease;">
+        <div style="margin-bottom: 24px;">
+          <p style="font-size: 18px; font-weight: 500; margin-bottom: 8px; color: var(--text-color);">网易云音乐下载器</p>
+          <p style="font-size: 14px; color: var(--text-light);">版本: 1.0.0</p>
+        </div>
+        <div style="margin: 24px 0; text-align: left; padding: 0 16px;">
+          <p style="margin-bottom: 8px; color: var(--text-color); font-weight: 500; font-size: 14px;">仓库地址:</p>
+          <a href="https://github.com/YuebiTTT/MusicDownload.git" onclick="event.preventDefault(); window.electronAPI.openExternal('https://github.com/YuebiTTT/MusicDownload.git');" style="color: var(--primary-color); text-decoration: none; font-size: 14px; word-break: break-all; display: block; transition: color 0.3s ease; cursor: pointer;">https://github.com/YuebiTTT/MusicDownload.git</a>
+        </div>
+        <div style="margin: 24px 0; text-align: left; padding: 0 16px;">
+          <p style="margin-bottom: 8px; color: var(--text-color); font-weight: 500; font-size: 14px;">使用的框架:</p>
+          <a href="https://github.com/metowolf/Meting" onclick="event.preventDefault(); window.electronAPI.openExternal('https://github.com/metowolf/Meting');" style="color: var(--primary-color); text-decoration: none; font-size: 14px; transition: color 0.3s ease; cursor: pointer;">Meting</a>
+        </div>
+        <div style="margin: 24px 0; text-align: left; padding: 0 16px;">
+          <p style="margin-bottom: 8px; color: var(--text-color); font-weight: 500; font-size: 14px;">开发者:</p>
+          <a href="https://github.com/YuebiTTT" onclick="event.preventDefault(); window.electronAPI.openExternal('https://github.com/YuebiTTT');" style="color: var(--primary-color); text-decoration: none; font-size: 14px; transition: color 0.3s ease; cursor: pointer;">Yuebii</a>
+        </div>
+        <button id="back-btn" style="margin-top: 40px; padding: 12px 32px; background-color: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s ease; outline: none; position: relative; z-index: 1000;">
+          返回
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 搜索歌曲
+    document.getElementById('search-btn').addEventListener('click', async () => {
+      const keyword = document.getElementById('search-input').value.trim();
+      if (!keyword) {
+        alert('请输入搜索关键词');
+        return;
+      }
+
+      // 显示加载状态
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('error').style.display = 'none';
+      document.getElementById('success').style.display = 'none';
+      document.getElementById('progress-container').style.display = 'none';
+      document.getElementById('results-list').innerHTML = '';
+
+      try {
+        const results = await window.electronAPI.searchMusic(keyword);
+        document.getElementById('loading').style.display = 'none';
+        
+        if (results.length === 0) {
+          document.getElementById('error').textContent = '未找到歌曲';
+          document.getElementById('error').style.display = 'block';
+          return;
+        }
+
+        // 显示搜索结果
+        const resultsList = document.getElementById('results-list');
+        results.forEach(song => {
+          const li = document.createElement('li');
+          li.className = 'song-item';
+          li.innerHTML = `
+            <div class="song-info">
+              <div class="song-name">${song.name}</div>
+              <div class="song-artist">${song.artist}</div>
+            </div>
+            <button class="download-btn" data-id="${song.id}" data-name="${song.name}" data-artist="${song.artist}">下载</button>
+          `;
+          resultsList.appendChild(li);
+        });
+
+        // 添加下载按钮点击事件
+        document.querySelectorAll('.download-btn').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            const songId = e.target.dataset.id;
+            const songName = e.target.dataset.name;
+            const artist = e.target.dataset.artist;
+
+            // 隐藏其他状态消息
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('success').style.display = 'none';
+            
+            try {
+              const result = await window.electronAPI.downloadMusic({ songId, songName, artist });
+              if (!result.canceled) {
+                document.getElementById('success').textContent = `下载成功：${result.path}`;
+                document.getElementById('success').style.display = 'block';
+                document.getElementById('progress-container').style.display = 'none';
+              } else {
+                document.getElementById('progress-container').style.display = 'none';
+              }
+            } catch (error) {
+              document.getElementById('error').textContent = `下载失败：${error.message}`;
+              document.getElementById('error').style.display = 'block';
+              document.getElementById('progress-container').style.display = 'none';
+            }
+          });
+        });
+      } catch (error) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').textContent = `搜索失败：${error.message}`;
+        document.getElementById('error').style.display = 'block';
+      }
+    });
+
+    // 下载进度事件监听
+    window.electronAPI.onDownloadProgress((progress) => {
+      const progressContainer = document.getElementById('progress-container');
+      const progressInfo = document.getElementById('progress-info');
+      const progressFill = document.getElementById('progress-fill');
+      
+      progressContainer.style.display = 'block';
+      
+      if (progress.type === 'single') {
+        progressInfo.textContent = `正在下载：${progress.songName} - ${progress.artist} (${progress.percent}%)`;
+        progressFill.style.width = `${progress.percent}%`;
+      } else if (progress.type === 'batch') {
+        progressInfo.textContent = `批量下载：${progress.playlistName} (${progress.currentSong}/${progress.totalSongs}) - ${progress.songName} (${progress.songPercent}%)`;
+        progressFill.style.width = `${progress.batchPercent}%`;
+      }
+    });
+
+    // 窗口控制按钮事件监听
+    document.getElementById('minimize-btn').addEventListener('click', () => {
+      window.electronAPI.minimizeWindow();
+    });
+
+    document.getElementById('close-btn').addEventListener('click', () => {
+      window.electronAPI.closeWindow();
+    });
+
+    // 窗口拖动功能
+    const dragArea = document.getElementById('drag-area');
+    let isDragging = false;
+    let hasDragged = false;
+    let startScreenX = 0;
+    let startScreenY = 0;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let animationFrameId = null;
+    const moveThreshold = 3;
+
+    dragArea.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) {
+        return;
+      }
+
+      // 只有在标题区域点击才触发拖动，避免点击按钮时也触发
+      if (event.target.closest('.window-controls')) {
+        return;
+      }
+
+      event.preventDefault();
+
+      const targetElement = event.target;
+      targetElement.setPointerCapture(event.pointerId);
+
+      isDragging = true;
+      hasDragged = false;
+
+      startScreenX = event.screenX;
+      startScreenY = event.screenY;
+      dragOffsetX = event.clientX;
+      dragOffsetY = event.clientY;
+
+      const handlePointerMove = (moveEvent) => {
+        if (!hasDragged) {
+          const deltaX = moveEvent.screenX - startScreenX;
+          const deltaY = moveEvent.screenY - startScreenY;
+          if (Math.abs(deltaX) > moveThreshold || Math.abs(deltaY) > moveThreshold) {
+            hasDragged = true;
+          }
+        }
+
+        if (!hasDragged) {
+          return;
+        }
+
+        if (animationFrameId !== null) {
+          return;
+        }
+
+        animationFrameId = requestAnimationFrame(() => {
+          const targetX = moveEvent.screenX - dragOffsetX;
+          const targetY = moveEvent.screenY - dragOffsetY;
+
+          window.electronAPI.moveWindow({
+            x: Math.round(targetX),
+            y: Math.round(targetY)
+          });
+
+          animationFrameId = null;
+        });
+      };
+
+      const handlePointerUp = (upEvent) => {
+        const target = upEvent.target;
+        target.releasePointerCapture(upEvent.pointerId);
+
+        isDragging = false;
+
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+
+        document.removeEventListener('pointermove', handlePointerMove);
+        document.removeEventListener('pointerup', handlePointerUp);
+
+        requestAnimationFrame(() => {
+          hasDragged = false;
+        });
+      };
+
+      document.addEventListener('pointermove', handlePointerMove);
+      document.addEventListener('pointerup', handlePointerUp);
+    });
+
+    // 导入歌单
+    document.getElementById('import-btn').addEventListener('click', async () => {
+      const playlistId = document.getElementById('playlist-input').value.trim();
+      if (!playlistId) {
+        alert('请输入歌单ID');
+        return;
+      }
+
+      // 显示加载状态
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('error').style.display = 'none';
+      document.getElementById('success').style.display = 'none';
+      document.getElementById('progress-container').style.display = 'none';
+      document.getElementById('results-list').innerHTML = '';
+
+      try {
+        const songs = await window.electronAPI.getPlaylist(playlistId);
+        document.getElementById('loading').style.display = 'none';
+        
+        if (songs.length === 0) {
+          document.getElementById('error').textContent = '歌单为空';
+          document.getElementById('error').style.display = 'block';
+          return;
+        }
+
+        // 显示歌单歌曲列表
+        const resultsList = document.getElementById('results-list');
+        
+        // 添加批量下载按钮
+        const batchDownloadDiv = document.createElement('div');
+        batchDownloadDiv.className = 'batch-download-section';
+        batchDownloadDiv.innerHTML = `
+          <button id="batch-download-btn">
+            批量下载全部 ${songs.length} 首歌曲
+          </button>
+        `;
+        resultsList.appendChild(batchDownloadDiv);
+
+        // 添加歌曲列表
+        songs.forEach(song => {
+          const li = document.createElement('li');
+          li.className = 'song-item';
+          li.innerHTML = `
+            <div class="song-info">
+              <div class="song-name">${song.name}</div>
+              <div class="song-artist">${song.artist.join(', ')}</div>
+            </div>
+            <button class="download-btn" data-id="${song.id}" data-name="${song.name}" data-artist="${song.artist.join(', ')}">下载</button>
+          `;
+          resultsList.appendChild(li);
+        });
+
+        // 添加批量下载按钮点击事件
+        document.getElementById('batch-download-btn').addEventListener('click', async () => {
+          // 隐藏其他状态消息
+          document.getElementById('error').style.display = 'none';
+          document.getElementById('success').style.display = 'none';
+          
+          try {
+            const result = await window.electronAPI.batchDownload({ 
+              songs: songs, 
+              playlistName: `歌单_${playlistId}` 
+            });
+            if (!result.canceled) {
+              const successCount = result.results.filter(r => r.success).length;
+              document.getElementById('success').textContent = `批量下载完成：成功 ${successCount} 首，失败 ${result.results.length - successCount} 首，保存到：${result.path}`;
+              document.getElementById('success').style.display = 'block';
+              document.getElementById('progress-container').style.display = 'none';
+            } else {
+              document.getElementById('progress-container').style.display = 'none';
+            }
+          } catch (error) {
+            document.getElementById('error').textContent = `批量下载失败：${error.message}`;
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('progress-container').style.display = 'none';
+          }
+        });
+
+        // 添加单个下载按钮点击事件
+        document.querySelectorAll('.download-btn').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            const songId = e.target.dataset.id;
+            const songName = e.target.dataset.name;
+            const artist = e.target.dataset.artist;
+
+            // 隐藏其他状态消息
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('success').style.display = 'none';
+            
+            try {
+              const result = await window.electronAPI.downloadMusic({ songId, songName, artist });
+              if (!result.canceled) {
+                document.getElementById('success').textContent = `下载成功：${result.path}`;
+                document.getElementById('success').style.display = 'block';
+                document.getElementById('progress-container').style.display = 'none';
+              } else {
+                document.getElementById('progress-container').style.display = 'none';
+              }
+            } catch (error) {
+              document.getElementById('error').textContent = `下载失败：${error.message}`;
+              document.getElementById('error').style.display = 'block';
+              document.getElementById('progress-container').style.display = 'none';
+            }
+          });
+        });
+      } catch (error) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').textContent = `导入歌单失败：${error.message}`;
+        document.getElementById('error').style.display = 'block';
+      }
+    });
+
+    // 关于页面功能
+    document.getElementById('about-btn').addEventListener('click', () => {
+      const mainContent = document.querySelector('.content');
+      const aboutPage = document.getElementById('about-page');
+      
+      mainContent.style.animation = 'slideOut 0.3s ease forwards';
+      setTimeout(() => {
+        mainContent.style.display = 'none';
+        aboutPage.style.display = 'block';
+        aboutPage.style.animation = 'slideIn 0.3s ease forwards';
+      }, 300);
+    });
+
+    // 返回主页面
+    document.getElementById('back-btn').addEventListener('click', () => {
+      const mainContent = document.querySelector('.content');
+      const aboutPage = document.getElementById('about-page');
+      
+      aboutPage.style.animation = 'slideOut 0.3s ease forwards';
+      setTimeout(() => {
+        aboutPage.style.display = 'none';
+        mainContent.style.display = 'block';
+        mainContent.style.animation = 'slideIn 0.3s ease forwards';
+      }, 300);
+    });
+  </script>
+</body>
+</html>
