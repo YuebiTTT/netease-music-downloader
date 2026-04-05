@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   minimizeWindow: () => ipcRenderer.send('minimize-window'),
   closeWindow: () => ipcRenderer.send('close-window'),
   moveWindow: (position) => ipcRenderer.send('move-window', position),
-  openExternal: (url) => ipcRenderer.invoke('open-external', url)
+  openExternal: (url) => ipcRenderer.invoke('open-external', url),
+  saveVipCookie: (cookie) => ipcRenderer.invoke('save-vip-cookie', cookie)
 });

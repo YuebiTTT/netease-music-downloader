@@ -3,14 +3,35 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 
+process.env.LANG = 'zh_CN.UTF-8';
+process.env.NODE_ENV = 'production';
+
 // 获取当前目录路径
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // 导入音乐下载功能
 import { searchMusic, downloadSong, getPlaylistSongs, batchDownloadSongs } from './index.js';
+import Meting from './Meting/lib/meting.esm.js';
+
+// 全局变量
+let vipCookie = '';
+let meting = null;
+
+// 初始化Meting实例
+function initMeting() {
+  meting = new Meting('netease');
+  meting.format(true);
+  vipCookie = getVipCookie();
+  if (vipCookie) {
+    meting.cookie(vipCookie);
+  }
+}
 
 function createWindow() {
+  // 初始化Meting实例
+  initMeting();
+  
   const mainWindow = new BrowserWindow({
     width: 900,
     height: 645,
@@ -153,7 +174,7 @@ ipcMain.handle('get-playlist', async (event, playlistId) => {
 });
 
 // 处理批量下载请求
-ipcMain.handle('batch-download', async (event, { songs, playlistName }) => {
+ipcMain.handle('batch-download', async (event, { songs, playlistName, concurrency = 3 }) => {
   try {
     // 选择保存目录
     const { canceled, filePaths } = await dialog.showOpenDialog({
@@ -176,7 +197,7 @@ ipcMain.handle('batch-download', async (event, { songs, playlistName }) => {
         songPercent: songPercent,
         playlistName: playlistName
       });
-    });
+    }, concurrency);
     return { success: true, results: results, path: saveDir };
   } catch (error) {
     console.error('批量下载失败:', error);
@@ -194,3 +215,45 @@ ipcMain.handle('open-external', async (event, url) => {
     throw error;
   }
 });
+
+// 处理保存VIP Cookie
+ipcMain.handle('save-vip-cookie', async (event, cookie) => {
+  try {
+    const configPath = path.join(app.getPath('userData'), 'config.json');
+    
+    let config = {};
+    if (fs.existsSync(configPath)) {
+      const configData = fs.readFileSync(configPath, 'utf8');
+      config = JSON.parse(configData);
+    }
+    
+    config.vipCookie = cookie;
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+    
+    // 重新加载cookie到meting实例
+    vipCookie = cookie;
+    if (meting) {
+      meting.cookie(cookie);
+    }
+    
+    return { success: true };
+  } catch (error) {
+    console.error('保存VIP Cookie失败:', error);
+    throw error;
+  }
+});
+
+// 读取VIP Cookie
+function getVipCookie() {
+  try {
+    const configPath = path.join(app.getPath('userData'), 'config.json');
+    if (fs.existsSync(configPath)) {
+      const configData = fs.readFileSync(configPath, 'utf8');
+      const config = JSON.parse(configData);
+      return config.vipCookie || '';
+    }
+  } catch (error) {
+    console.error('读取VIP Cookie失败:', error);
+  }
+  return '';
+}

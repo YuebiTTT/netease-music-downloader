@@ -32,7 +32,8 @@
   "dependencies": {
     "@meting/core": "github:metowolf/Meting",
     "axios": "^1.14.0",
-    "fs-extra": "^11.3.4"
+    "fs-extra": "^11.3.4",
+    "puppeteer": "^24.40.0"
   },
   "devDependencies": {
     "electron": "^41.1.0",

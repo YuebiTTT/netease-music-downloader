@@ -252,6 +252,28 @@
       text-overflow: ellipsis;
     }
     
+    .vip-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+      color: white;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 3px;
+      margin-left: 8px;
+      vertical-align: middle;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .song-item.vip-song {
+      background-color: #fff8f8;
+    }
+    
+    .song-item.vip-song:hover {
+      background-color: #fff0f0;
+    }
+    
     .download-btn {
       padding: 6px 16px;
       background-color: transparent;
@@ -277,6 +299,52 @@
       border-bottom: 1px solid var(--border-color);
     }
     
+    .batch-download-section p {
+      margin-bottom: 12px;
+      color: var(--text-light);
+      font-size: 13px;
+    }
+    
+    .batch-download-section p span {
+      color: var(--text-color);
+      font-weight: 500;
+    }
+    
+    .batch-filter-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    
+    .filter-btn {
+      padding: 6px 14px;
+      background-color: white;
+      color: var(--text-light);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      transition: var(--transition);
+    }
+    
+    .filter-btn:hover {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+    }
+    
+    .filter-btn.active {
+      background-color: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+    
+    .filter-btn.vip-btn.active {
+      background-color: #ff6b6b;
+      border-color: #ff6b6b;
+    }
+    
     #batch-download-btn {
       padding: 10px 24px;
       background-color: transparent;
@@ -292,6 +360,39 @@
     #batch-download-btn:hover {
       background-color: var(--primary-color);
       color: white;
+    }
+    
+    #batch-download-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .concurrency-control {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--text-light);
+    }
+    
+    .concurrency-control label {
+      font-weight: 500;
+    }
+    
+    .concurrency-control select {
+      padding: 4px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background-color: white;
+      font-size: 13px;
+      cursor: pointer;
+      outline: none;
+    }
+    
+    .concurrency-control select:focus {
+      border-color: var(--primary-color);
     }
     
     @keyframes fadeIn {
@@ -420,6 +521,10 @@
           <input type="text" id="playlist-input" placeholder="请输入歌单ID">
           <button id="import-btn">导入歌单</button>
         </div>
+        <div class="search-container">
+          <input type="text" id="vip-cookie" placeholder="请输入网易云音乐VIP Cookie">
+          <button id="save-cookie-btn">保存Cookie</button>
+        </div>
       </div>
       <div id="loading" class="status-message loading" style="display: none;">搜索中...</div>
       <div id="error" class="status-message error" style="display: none;"></div>
@@ -489,10 +594,11 @@
         const resultsList = document.getElementById('results-list');
         results.forEach(song => {
           const li = document.createElement('li');
-          li.className = 'song-item';
+          li.className = song.isVip ? 'song-item vip-song' : 'song-item';
+          const vipBadge = song.isVip ? '<span class="vip-badge">VIP</span>' : '';
           li.innerHTML = `
             <div class="song-info">
-              <div class="song-name">${song.name}</div>
+              <div class="song-name">${song.name}${vipBadge}</div>
               <div class="song-artist">${song.artist}</div>
             </div>
             <button class="download-btn" data-id="${song.id}" data-name="${song.name}" data-artist="${song.artist}">下载</button>
@@ -675,28 +781,81 @@
         // 显示歌单歌曲列表
         const resultsList = document.getElementById('results-list');
         
+        // 统计歌曲数量
+        const vipSongs = songs.filter(song => song.isVip);
+        const freeSongs = songs.filter(song => !song.isVip);
+        
         // 添加批量下载按钮
         const batchDownloadDiv = document.createElement('div');
         batchDownloadDiv.className = 'batch-download-section';
         batchDownloadDiv.innerHTML = `
+          <p>共 <span>${songs.length}</span> 首歌曲，其中 <span style="color:#ff6b6b">${vipSongs.length}</span> 首 VIP，<span style="color:var(--success-color)">${freeSongs.length}</span> 首免费</p>
+          <div class="batch-filter-buttons">
+            <button class="filter-btn active" data-filter="all">全部 (${songs.length})</button>
+            <button class="filter-btn vip-btn" data-filter="vip">仅 VIP (${vipSongs.length})</button>
+            <button class="filter-btn" data-filter="free">仅免费 (${freeSongs.length})</button>
+          </div>
+          <div class="concurrency-control">
+            <label for="concurrency-select">下载线程数：</label>
+            <select id="concurrency-select">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="8">8</option>
+              <option value="10">10</option>
+            </select>
+          </div>
           <button id="batch-download-btn">
             批量下载全部 ${songs.length} 首歌曲
           </button>
         `;
         resultsList.appendChild(batchDownloadDiv);
+        
+        // 当前筛选状态和线程数
+        let currentFilter = 'all';
 
         // 添加歌曲列表
         songs.forEach(song => {
           const li = document.createElement('li');
-          li.className = 'song-item';
+          li.className = song.isVip ? 'song-item vip-song' : 'song-item';
+          const vipBadge = song.isVip ? '<span class="vip-badge">VIP</span>' : '';
+          const artistStr = Array.isArray(song.artist) ? song.artist.join(', ') : song.artist;
           li.innerHTML = `
             <div class="song-info">
-              <div class="song-name">${song.name}</div>
-              <div class="song-artist">${song.artist.join(', ')}</div>
+              <div class="song-name">${song.name}${vipBadge}</div>
+              <div class="song-artist">${artistStr}</div>
             </div>
-            <button class="download-btn" data-id="${song.id}" data-name="${song.name}" data-artist="${song.artist.join(', ')}">下载</button>
+            <button class="download-btn" data-id="${song.id}" data-name="${song.name}" data-artist="${artistStr}">下载</button>
           `;
           resultsList.appendChild(li);
+        });
+
+        // 添加筛选按钮点击事件
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            // 更新按钮状态
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            
+            // 更新筛选状态
+            currentFilter = e.target.dataset.filter;
+            
+            // 更新批量下载按钮文本
+            const downloadBtn = document.getElementById('batch-download-btn');
+            if (currentFilter === 'all') {
+              downloadBtn.textContent = `批量下载全部 ${songs.length} 首歌曲`;
+              downloadBtn.disabled = false;
+            } else if (currentFilter === 'vip') {
+              downloadBtn.textContent = `批量下载 ${vipSongs.length} 首 VIP 歌曲`;
+              downloadBtn.disabled = vipSongs.length === 0;
+            } else if (currentFilter === 'free') {
+              downloadBtn.textContent = `批量下载 ${freeSongs.length} 首免费歌曲`;
+              downloadBtn.disabled = freeSongs.length === 0;
+            }
+          });
         });
 
         // 添加批量下载按钮点击事件
@@ -705,10 +864,42 @@
           document.getElementById('error').style.display = 'none';
           document.getElementById('success').style.display = 'none';
           
+          // 根据筛选条件选择歌曲
+          let songsToDownload;
+          let downloadType;
+          
+          if (currentFilter === 'all') {
+            songsToDownload = songs;
+            downloadType = '全部';
+          } else if (currentFilter === 'vip') {
+            songsToDownload = vipSongs;
+            downloadType = 'VIP';
+            if (songsToDownload.length === 0) {
+              document.getElementById('error').textContent = '没有 VIP 歌曲可下载';
+              document.getElementById('error').style.display = 'block';
+              return;
+            }
+          } else if (currentFilter === 'free') {
+            songsToDownload = freeSongs;
+            downloadType = '免费';
+            if (songsToDownload.length === 0) {
+              document.getElementById('error').textContent = '没有免费歌曲可下载';
+              document.getElementById('error').style.display = 'block';
+              return;
+            }
+          }
+          
+          // 获取线程数
+          const concurrency = parseInt(document.getElementById('concurrency-select').value);
+          
+          document.getElementById('success').textContent = `将使用 ${concurrency} 个线程下载 ${songsToDownload.length} 首${downloadType}歌曲`;
+          document.getElementById('success').style.display = 'block';
+          
           try {
             const result = await window.electronAPI.batchDownload({ 
-              songs: songs, 
-              playlistName: `歌单_${playlistId}` 
+              songs: songsToDownload, 
+              playlistName: `歌单_${playlistId}`,
+              concurrency: concurrency
             });
             if (!result.canceled) {
               const successCount = result.results.filter(r => r.success).length;
@@ -783,6 +974,26 @@
         mainContent.style.display = 'block';
         mainContent.style.animation = 'slideIn 0.3s ease forwards';
       }, 300);
+    });
+
+    // 保存VIP Cookie
+    document.getElementById('save-cookie-btn').addEventListener('click', async () => {
+      const cookie = document.getElementById('vip-cookie').value.trim();
+      if (!cookie) {
+        alert('请输入Cookie');
+        return;
+      }
+
+      try {
+        const result = await window.electronAPI.saveVipCookie(cookie);
+        document.getElementById('success').textContent = 'Cookie保存成功';
+        document.getElementById('success').style.display = 'block';
+        document.getElementById('error').style.display = 'none';
+      } catch (error) {
+        document.getElementById('error').textContent = `保存Cookie失败：${error.message}`;
+        document.getElementById('error').style.display = 'block';
+        document.getElementById('success').style.display = 'none';
+      }
     });
   </script>
 </body>
